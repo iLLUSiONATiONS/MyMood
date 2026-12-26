@@ -38,6 +38,7 @@ h2 .fl,h3 .fl{width:24px;height:24px;vertical-align:-4px;margin-right:7px}
 .fly{animation:fly 7s ease-in-out infinite alternate}@keyframes fly{to{transform:translate(16px,-12px)}}
 .pop{position:fixed;z-index:20;pointer-events:none;width:30px;height:30px;bottom:70px;animation:pop 2.2s ease-out forwards}@keyframes pop{from{opacity:1;transform:none}to{opacity:0;transform:translate(var(--x),-62vh) rotate(var(--r))}}
 .bow{display:block;width:92px;margin:-36px auto 2px;position:relative}
+.two .btn{flex:1}
 /* sky */
 .sky{position:relative;overflow:hidden;color:#43285f;background:linear-gradient(#e3c9f7,#ffd0e2 58%,#ffe9a8);padding-top:calc(env(safe-area-inset-top) + 26px)}
 .app .sky{padding-top:calc(env(safe-area-inset-top) + 34px)}
@@ -121,6 +122,8 @@ const MOM_MESSAGES=[
 'Test message 1. Mom’s real notes will go here.',
 'Test message 2. Mom’s real notes will go here.',
 ];
+// People to call or text. Numbers are base64 so spam bots that scan for phone numbers miss them.
+const PEOPLE=[['Mom','KzE4NjA4MTc4ODQ2'],['Eric','KzE0MDc3Nzc1MTgw']];
 const momMsgs=()=>MOM_MESSAGES;
 const cloud=(x,y,s,f)=>`<path transform="translate(${x} ${y}) scale(${s})" fill="${f}" d="M12 34a11 11 0 0 1 1-22 15 15 0 0 1 28 3 10 10 0 0 1 1 19z"/>`;
 const sun=(x,y,r)=>`<g transform="translate(${x} ${y})" stroke="#f5b921" stroke-width="4" stroke-linecap="round">${[0,45,90,135,180,225,270,315].map(a=>`<path transform="rotate(${a})" d="M0 ${-r-6}v-5"/>`).join('')}<circle r="${r}" fill="#ffd45e" stroke="none"/></g>`;
@@ -179,7 +182,7 @@ function drawHome(){
   +(S.mom.cur&&key(S.mom.at)===key(Date.now())?`<div class="mom">${bow}<h3>Message from ${esc(S.mom.from)}</h3><p>${esc(S.mom.cur)}</p></div>`:'')
   +`<div class="sec"><h2>${fl(P)}Today</h2>${t.length?t.map(entry).join(''):'<p class="s" style="margin-top:6px">Nothing yet. Tap a mood above whenever you like, as many times a day as you want.</p>'}</div>`
   +(!framed&&!app&&ios?'<div class="find sec"><h3>Put this on your Home Screen first</h3><p>In Safari, tap Share, then Add to Home Screen. Use it from there so everything stays saved in one place.</p></div>':'')
-  +`<div class="sec"><h2>${hl}Need to talk?</h2><div class="btns">${S.mom.tel?`<a class="btn" href="tel:${esc(S.mom.tel.replace(/[^\d+]/g,''))}">Call ${esc(S.mom.from)}</a><a class="btn" href="sms:${esc(S.mom.tel.replace(/[^\d+]/g,''))}">Text ${esc(S.mom.from)}</a>`:''}<a class="btn" href="tel:988">Call 988</a><a class="btn" href="sms:988">Text 988</a></div><p class="s" style="margin-top:8px">988 is the free US crisis line, open day and night.</p></div>${shareBox}${garden}`;
+  +`<div class="sec"><h2>${hl}Need to talk?</h2>${PEOPLE.map(([n,c])=>`<div class="btns two"><a class="btn" href="tel:${atob(c)}">Call ${n}</a><a class="btn" href="sms:${atob(c)}">Text ${n}</a></div>`).join('')}<p class="s" style="margin-top:12px">In a crisis, call or text <a href="tel:988" style="color:inherit">988</a>, any time.</p></div>${shareBox}${garden}`;
 }
 const avg=a=>a.reduce((s,e)=>s+e.m,0)/a.length,low=a=>a.filter(e=>e.m<3).length;
 const col=v=>MOODS[Math.max(1,Math.min(5,Math.round(v)))][1];
@@ -216,7 +219,6 @@ function drawPat(){
 function drawSet(){
   const M=S.mom,f=esc(M.from);
   $('set').innerHTML=`<label>Your name<input id="nm" data-set="name" maxlength="30" value="${esc(S.name)}" autocomplete="off"></label>
-  <label>Mom’s phone number (optional)<input id="tel" data-set="tel" type="tel" maxlength="30" value="${esc(M.tel)}" autocomplete="off"></label><p class="s" style="margin-top:8px">Adds Call and Text buttons to the Today screen. It stays on this phone.</p>
   <div class="sec"><h2>${fl(V)}Your diary</h2><p class="s">Everything stays on this phone. Nobody else can see it, including ${f}. Deleting the app erases it, so save a backup now and then.</p>
   ${framed?'<p class="s">Backups work in the installed app, not in this preview.</p>':'<div class="btns"><button class="btn" data-a="backup">Save a backup</button><button class="btn" data-a="restore">Restore a backup</button></div>'}</div>${shareBox}${garden}`;
 }
