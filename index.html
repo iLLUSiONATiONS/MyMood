@@ -248,18 +248,17 @@ document.addEventListener('input',e=>{const i=e.target;if(i.id==='nt')D.note=i.v
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id.startsWith('own-')){e.preventDefault();own(e.target.id.slice(4));e.target.value='';redraw()}});
 document.addEventListener('focusout',e=>{if(!busy&&e.target.id?.startsWith('own-')&&e.target.value.trim()&&D){own(e.target.id.slice(4));const f=e.target.id.slice(4);e.target.value='';if(!e.relatedTarget)redraw();else e.target.hidden=true}});
 document.addEventListener('submit',e=>{e.preventDefault();
-  if(e.target.id==='hello'){S.name=$('hn').value.trim().slice(0,30);S.ready=true;save();$('day').close();return draw()}
+  if(e.target.id==='hello'){S.name=$('hn').value.trim().slice(0,30);S.ready=true;save();$('day').close();draw();setTimeout(momTime,700);return}
   for(const f of['sym','why'])own(f);
   const w=new Date($('wh').value).getTime(),n={id:D.id||Date.now().toString(36)+Math.random().toString(36).slice(2,6),t:timed&&w?Math.min(w,Date.now()):D.t||Date.now(),m:D.m,sym:D.sym,why:D.why,note:D.note.trim()};
   const isNew=!D.id;S.log=S.log.filter(x=>x.id!==n.id).concat(n);if(!save())return;
-  D=null;$('sheet').close();draw();toast('Saved');if(isNew&&n.m>2)hearts();if(isNew)setTimeout(()=>momTime(n.m<3),700)});
+  D=null;$('sheet').close();draw();toast('Saved');if(isNew&&n.m>2)hearts();if(isNew&&Math.random()<(n.m<3?.67:.33))setTimeout(momTime,900)});
 
-/* ---- message from Mom: every 2 to 4 days, sometimes sooner after a low check-in ---- */
-function momTime(rough){
-  const M=S.mom,all=momMsgs(),now=Date.now();if(!all.length||document.querySelector('dialog[open]')||key(M.at)===key(now))return;
-  if(now<M.next&&!(rough&&Math.random()<.6))return;
+/* ---- message from Mom: each time the app is opened (or reopened after 5+ minutes away), and at random after a check-in: 1 in 3, or 2 in 3 after a low one ---- */
+function momTime(){
+  const M=S.mom,all=momMsgs(),now=Date.now();if(!all.length||document.querySelector('dialog[open]'))return;
   let left=all.filter(x=>!M.seen.includes(x));if(!left.length){M.seen=[];left=all.length>1?all.filter(x=>x!==M.cur):all}
-  M.cur=left[Math.floor(Math.random()*left.length)];M.seen.push(M.cur);M.at=now;M.next=now+(2+Math.random()*2)*DAY;save();
+  M.cur=left[Math.floor(Math.random()*left.length)];M.seen.push(M.cur);M.at=now;save();
   $('note').innerHTML=`<div class="pad">${bow}<h2>Message from ${esc(M.from)}</h2><p>${esc(M.cur)}</p><button class="btn go" data-a="close">Thanks, ${esc(M.from)}</button></div>`;$('note').showModal();draw();
 }
 const ACT={
@@ -291,9 +290,9 @@ $('day').addEventListener('cancel',e=>{if(!S.ready)e.preventDefault()});
 document.querySelectorAll('nav button').forEach((b,i)=>b.insertAdjacentHTML('afterbegin',`<svg viewBox="-13 -13 26 26" aria-hidden="true">${[flower(P),hrt(0,1,1.35,'#e0609a'),flower(V)][i]}</svg>`));
 draw();
 if(!S.ready){$('day').innerHTML=`<form id="hello"><h2>${fl(P)}Welcome</h2><p style="margin-top:8px">Track how you feel, what your body’s doing, and what may have caused it. Patterns show up as you go. No login, and it all stays on this phone.</p><label>What’s your name?<input id="hn" maxlength="30" autocomplete="given-name"></label><div class="btns"><button class="btn go" style="flex:1">Start</button></div></form>`;$('day').showModal()}
-else setTimeout(()=>momTime(false),900);
-let seenDay=key(Date.now());
-document.addEventListener('visibilitychange',()=>{if(document.hidden||document.querySelector('dialog[open]')||tab==='set')return;if(key(Date.now())!==seenDay){seenDay=key(Date.now());month=new Date()}draw();if(S.ready)momTime(false)});
+else setTimeout(momTime,700);
+let seenDay=key(Date.now()),left=0;
+document.addEventListener('visibilitychange',()=>{if(document.hidden){left=Date.now();return}if(document.querySelector('dialog[open]')||tab==='set')return;if(key(Date.now())!==seenDay){seenDay=key(Date.now());month=new Date()}draw();if(S.ready&&Date.now()-left>3e5)momTime()});
 if(!framed){navigator.storage?.persist?.().catch(()=>{});navigator.serviceWorker?.register('sw.js').catch(()=>{})}
 }
 </script>
