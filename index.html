@@ -135,6 +135,7 @@ const bed=y=>[[14,8,1,P,1],[44,14,.9,Y,0],[72,4,1.15,V,1],[104,12,.9,P,0],[134,8
 const fl=c=>`<svg class="fl" viewBox="-13 -13 26 26" aria-hidden="true">${flower(c)}</svg>`,hl=`<svg class="fl" viewBox="-10 -10 20 20" aria-hidden="true">${hrt(0,1,1,'#e0609a')}</svg>`;
 const garden=`<svg class="garden" viewBox="0 0 400 92" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${fly(92,18,.7,'#c9a5ea','#ffb0cd')}${hrt(250,20,.9,'#ffb0cd',-12)}${hrt(274,12,.6,'#c9a5ea',14)}${bed(46)}<path d="M0 84q100-18 200-6t200-6v24H0z" fill="#e9a3cd"/></svg>`;
 const bow=`<svg class="bow" viewBox="0 0 120 70" aria-hidden="true"><path d="M54 40L40 68l12-4 6 6 4-28zM66 40l14 28-12-4-6 6-4-28z" fill="#d6528f"/><path d="M60 32C40 4 8 2 8 14v32c0 12 34 8 52-14z" fill="#ff8fbe"/><path d="M60 32C80 4 112 2 112 14v32c0 12-34 8-52-14z" fill="#ff8fbe"/><path d="M60 32C44 24 28 22 20 24M60 32c16-8 32-10 40-8" stroke="#d6528f" stroke-width="3" fill="none" stroke-linecap="round"/><rect x="50" y="21" width="20" height="23" rx="8" fill="#e0609a"/></svg>`;
+const URL_='https://illusionations.github.io/MyMood/',shareBox=`<div class="sec" style="text-align:center"><button class="btn go" data-a="share">Share this app</button><p class="s" style="margin-top:8px">Sends the link only, never your entries or messages.</p></div>`;
 function hearts(){if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;for(let i=0;i<14;i++){const d=document.createElement('div');d.className='pop';d.style.cssText=`left:${8+Math.random()*80}%;--x:${Math.random()*80-40}px;--r:${Math.random()*120-60}deg;animation-delay:${Math.random()*.5}s`;const c=[P,V,Y][i%3];d.innerHTML=`<svg viewBox="-13 -13 26 26">${i%2?flower(c,c===Y?P:Y):hrt(0,1,1.4,c)}</svg>`;document.body.append(d);setTimeout(()=>d.remove(),3000)}}
 const heart='<svg class="heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21S2 14.500 2 8.200A5.200 5.200 0 0 1 12 6a5.200 5.200 0 0 1 10 2.200C22 14.500 12 21 12 21z"/></svg>';
 
@@ -173,7 +174,7 @@ function drawHome(){
   +(S.mom.cur&&key(S.mom.at)===key(Date.now())?`<div class="mom">${bow}<h3>Message from ${esc(S.mom.from)}</h3><p>${esc(S.mom.cur)}</p></div>`:'')
   +`<div class="sec"><h2>${fl(P)}Today</h2>${t.length?t.map(entry).join(''):'<p class="s" style="margin-top:6px">Nothing yet. Tap a mood above whenever you like, as many times a day as you want.</p>'}</div>`
   +(!framed&&!app&&ios?'<div class="find sec"><h3>Put this on your Home Screen first</h3><p>In Safari, tap Share, then Add to Home Screen. Use it from there so everything stays saved in one place.</p></div>':'')
-  +`<div class="sec"><h2>${hl}Need to talk?</h2><div class="btns">${S.mom.tel?`<a class="btn" href="tel:${esc(S.mom.tel.replace(/[^\d+]/g,''))}">Call ${esc(S.mom.from)}</a><a class="btn" href="sms:${esc(S.mom.tel.replace(/[^\d+]/g,''))}">Text ${esc(S.mom.from)}</a>`:''}<a class="btn" href="tel:988">Call 988</a><a class="btn" href="sms:988">Text 988</a></div><p class="s" style="margin-top:8px">988 is the free US crisis line, open day and night.</p></div>${garden}`;
+  +`<div class="sec"><h2>${hl}Need to talk?</h2><div class="btns">${S.mom.tel?`<a class="btn" href="tel:${esc(S.mom.tel.replace(/[^\d+]/g,''))}">Call ${esc(S.mom.from)}</a><a class="btn" href="sms:${esc(S.mom.tel.replace(/[^\d+]/g,''))}">Text ${esc(S.mom.from)}</a>`:''}<a class="btn" href="tel:988">Call 988</a><a class="btn" href="sms:988">Text 988</a></div><p class="s" style="margin-top:8px">988 is the free US crisis line, open day and night.</p></div>${shareBox}${garden}`;
 }
 const avg=a=>a.reduce((s,e)=>s+e.m,0)/a.length,low=a=>a.filter(e=>e.m<3).length;
 const col=v=>MOODS[Math.max(1,Math.min(5,Math.round(v)))][1];
@@ -219,7 +220,7 @@ function drawSet(){
   <p class="s" style="margin-top:14px">Ideas (tap to use, then change the words):</p><div class="chips">${IDEAS.map((x,i)=>`<button data-idea="${i}" style="text-align:start">${esc(x)}</button>`).join('')}</div>
   ${showMsgs?M.msgs.map((x,i)=>`<div class="ent"><span>${esc(x)}</span><button class="x" data-del="${i}" aria-label="Delete message">×</button></div>`).join(''):''}</div>
   <div class="sec"><h2>${fl(V)}Your diary</h2><p class="s">Everything stays on this phone. Nobody else can see it, including ${f}. Deleting the app erases it, so save a backup now and then.</p>
-  ${framed?'<p class="s">Backups work in the installed app, not in this preview.</p>':'<div class="btns"><button class="btn" data-a="backup">Save a backup</button><button class="btn" data-a="restore">Restore a backup</button></div>'}</div>${garden}`;
+  ${framed?'<p class="s">Backups work in the installed app, not in this preview.</p>':'<div class="btns"><button class="btn" data-a="backup">Save a backup</button><button class="btn" data-a="restore">Restore a backup</button></div>'}</div>${shareBox}${garden}`;
 }
 
 /* ---- check-in ---- */
@@ -271,6 +272,9 @@ const ACT={
   async backup(){const d=new Date(),f=new File([JSON.stringify({app:'my-moods',data:S})],`my-moods-${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}.json`,{type:'application/json'});
     if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return}}
     const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)},
+  async share(){const text='My Moods, a little mood diary for your phone. Open the link, then add it to your Home Screen and use it from there.';
+    if(navigator.share){try{await navigator.share({title:'My Moods',text,url:URL_});return}catch(e){if(e.name==='AbortError')return}}
+    try{await navigator.clipboard.writeText(URL_);toast('Link copied. Paste it into a text.')}catch{toast(URL_)}},
   restore:()=>$('file').click(),
   writer(){S.ready=true;save();$('day').close();tab='set';draw();$('msg').scrollIntoView({block:'center'})}
 };
