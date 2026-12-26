@@ -116,10 +116,12 @@ if(app)document.documentElement.classList.add('app');
 const MOODS={5:['Great','#ffd45e'],4:['Good','#ffb0cd'],3:['Okay','#d3bdf3'],2:['Low','#a585e0'],1:['Rough','#7350b5']};
 const SYM=['Tired','Anxious','Sad','Irritable','Headache','Stomach ache','Cramps','Can’t focus','Trouble sleeping','Racing heart'];
 const WHY=['Sleep','School','Work','Friends','Family','Relationship','Food','Period','Social media','Weather','Not sure'];
-// Mom's messages go here, one per line in quotes. They pop up only when the name typed at the start contains "kenz".
+// Mom's messages go here, one per line in quotes. Everyone who uses the app gets them.
 const MOM_MESSAGES=[
+'Test message 1. Mom’s real notes will go here.',
+'Test message 2. Mom’s real notes will go here.',
 ];
-const momMsgs=()=>/kenz/i.test(S.name)?MOM_MESSAGES:[];
+const momMsgs=()=>MOM_MESSAGES;
 const cloud=(x,y,s,f)=>`<path transform="translate(${x} ${y}) scale(${s})" fill="${f}" d="M12 34a11 11 0 0 1 1-22 15 15 0 0 1 28 3 10 10 0 0 1 1 19z"/>`;
 const sun=(x,y,r)=>`<g transform="translate(${x} ${y})" stroke="#f5b921" stroke-width="4" stroke-linecap="round">${[0,45,90,135,180,225,270,315].map(a=>`<path transform="rotate(${a})" d="M0 ${-r-6}v-5"/>`).join('')}<circle r="${r}" fill="#ffd45e" stroke="none"/></g>`;
 const face=(x,y,m)=>`<g transform="translate(${x} ${y})" fill="none" stroke="#43285f" stroke-width="2.6" stroke-linecap="round"><path d="M-6-3v1M6-3v1"/><path d="${m}"/></g>`;
