@@ -116,7 +116,10 @@ if(app)document.documentElement.classList.add('app');
 const MOODS={5:['Great','#ffd45e'],4:['Good','#ffb0cd'],3:['Okay','#d3bdf3'],2:['Low','#a585e0'],1:['Rough','#7350b5']};
 const SYM=['Tired','Anxious','Sad','Irritable','Headache','Stomach ache','Cramps','Can’t focus','Trouble sleeping','Racing heart'];
 const WHY=['Sleep','School','Work','Friends','Family','Relationship','Food','Period','Social media','Weather','Not sure'];
-const IDEAS=['I love you, no matter what kind of day it is.','So proud of you. Always.','Call me if you want to talk, or if you just want company.','One thing at a time. You’ve got this.','Did you eat? Did you drink some water? Love, Mom.'];
+// Mom's messages go here, one per line in quotes. They pop up only when the name typed at the start contains "kenz".
+const MOM_MESSAGES=[
+];
+const momMsgs=()=>/kenz/i.test(S.name)?MOM_MESSAGES:[];
 const cloud=(x,y,s,f)=>`<path transform="translate(${x} ${y}) scale(${s})" fill="${f}" d="M12 34a11 11 0 0 1 1-22 15 15 0 0 1 28 3 10 10 0 0 1 1 19z"/>`;
 const sun=(x,y,r)=>`<g transform="translate(${x} ${y})" stroke="#f5b921" stroke-width="4" stroke-linecap="round">${[0,45,90,135,180,225,270,315].map(a=>`<path transform="rotate(${a})" d="M0 ${-r-6}v-5"/>`).join('')}<circle r="${r}" fill="#ffd45e" stroke="none"/></g>`;
 const face=(x,y,m)=>`<g transform="translate(${x} ${y})" fill="none" stroke="#43285f" stroke-width="2.6" stroke-linecap="round"><path d="M-6-3v1M6-3v1"/><path d="${m}"/></g>`;
@@ -135,7 +138,7 @@ const bed=y=>[[14,8,1,P,1],[44,14,.9,Y,0],[72,4,1.15,V,1],[104,12,.9,P,0],[134,8
 const fl=c=>`<svg class="fl" viewBox="-13 -13 26 26" aria-hidden="true">${flower(c)}</svg>`,hl=`<svg class="fl" viewBox="-10 -10 20 20" aria-hidden="true">${hrt(0,1,1,'#e0609a')}</svg>`;
 const garden=`<svg class="garden" viewBox="0 0 400 92" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${fly(92,18,.7,'#c9a5ea','#ffb0cd')}${hrt(250,20,.9,'#ffb0cd',-12)}${hrt(274,12,.6,'#c9a5ea',14)}${bed(46)}<path d="M0 84q100-18 200-6t200-6v24H0z" fill="#e9a3cd"/></svg>`;
 const bow=`<svg class="bow" viewBox="0 0 120 70" aria-hidden="true"><path d="M54 40L40 68l12-4 6 6 4-28zM66 40l14 28-12-4-6 6-4-28z" fill="#d6528f"/><path d="M60 32C40 4 8 2 8 14v32c0 12 34 8 52-14z" fill="#ff8fbe"/><path d="M60 32C80 4 112 2 112 14v32c0 12-34 8-52-14z" fill="#ff8fbe"/><path d="M60 32C44 24 28 22 20 24M60 32c16-8 32-10 40-8" stroke="#d6528f" stroke-width="3" fill="none" stroke-linecap="round"/><rect x="50" y="21" width="20" height="23" rx="8" fill="#e0609a"/></svg>`;
-const URL_='https://illusionations.github.io/MyMood/',shareBox=`<div class="sec" style="text-align:center"><button class="btn go" data-a="share">Share this app</button><p class="s" style="margin-top:8px">Sends the link only, never your entries or messages.</p></div>`;
+const URL_='https://illusionations.github.io/MyMood/',shareBox=`<div class="sec" style="text-align:center"><button class="btn go" data-a="share">Share this app</button><p class="s" style="margin-top:8px">Sends the link only, never your entries.</p></div>`;
 function hearts(){if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;for(let i=0;i<14;i++){const d=document.createElement('div');d.className='pop';d.style.cssText=`left:${8+Math.random()*80}%;--x:${Math.random()*80-40}px;--r:${Math.random()*120-60}deg;animation-delay:${Math.random()*.5}s`;const c=[P,V,Y][i%3];d.innerHTML=`<svg viewBox="-13 -13 26 26">${i%2?flower(c,c===Y?P:Y):hrt(0,1,1.4,c)}</svg>`;document.body.append(d);setTimeout(()=>d.remove(),3000)}}
 const heart='<svg class="heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21S2 14.500 2 8.200A5.200 5.200 0 0 1 12 6a5.200 5.200 0 0 1 10 2.200C22 14.500 12 21 12 21z"/></svg>';
 
@@ -158,7 +161,7 @@ const btns=(cur)=>`<div class="moods">${[5,4,3,2,1].map(m=>`<button type="button
 const entry=e=>`<button class="ent" data-edit="${esc(e.id)}">${icon(e.m)}<span><b>${MOODS[e.m][0]}</b> at ${time(e.t)}${e.sym.length?`<small>${esc(e.sym.join(', '))}</small>`:''}${e.why.length?`<small>Because of: ${esc(e.why.join(', '))}</small>`:''}${e.note?`<small>${esc(e.note)}</small>`:''}</span></button>`;
 
 /* ---- screens ---- */
-let tab='home',month=new Date(),showMsgs=false;
+let tab='home',month=new Date();
 function draw(){
   for(const s of['home','pat','set'])$(s).hidden=s!==tab;
   document.querySelectorAll('nav button').forEach(b=>b.dataset.tab===tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
@@ -211,14 +214,7 @@ function drawPat(){
 function drawSet(){
   const M=S.mom,f=esc(M.from);
   $('set').innerHTML=`<label>Your name<input id="nm" data-set="name" maxlength="30" value="${esc(S.name)}" autocomplete="off"></label>
-  <div class="sec"><h2>${hl}Messages from ${f}</h2><p class="s">${M.msgs.length?`${M.msgs.length} saved. One pops up every few days.`:'None yet. Add some and one pops up every few days.'}</p>
-  <label>Who they’re from<input id="fr" data-set="from" maxlength="30" value="${f}" autocomplete="off"></label>
-  <label>Their phone number, for Call and Text<input id="tel" data-set="tel" type="tel" maxlength="30" value="${esc(M.tel)}" autocomplete="off"></label>
-  <h3 style="margin-top:24px">Got messages in a text?</h3><p class="s">Paste them here. They stay a surprise.</p><textarea id="code" placeholder="Paste here" style="min-height:60px"></textarea><div class="btns"><button class="btn go" data-a="paste">Add them</button></div>
-  <h3 style="margin-top:28px">Writing the messages?</h3><p class="s">Write them on your own phone, copy them all, and text them over. They’re scrambled, so no peeking.</p>
-  <textarea id="msg" maxlength="500" placeholder="Write one message"></textarea><div class="btns"><button class="btn go" data-a="addmsg">Save message</button>${M.msgs.length?`<button class="btn" data-a="copy">Copy all to text</button><button class="btn" data-a="peek">${showMsgs?'Hide':'Show'} messages</button>`:''}</div>
-  <p class="s" style="margin-top:14px">Ideas (tap to use, then change the words):</p><div class="chips">${IDEAS.map((x,i)=>`<button data-idea="${i}" style="text-align:start">${esc(x)}</button>`).join('')}</div>
-  ${showMsgs?M.msgs.map((x,i)=>`<div class="ent"><span>${esc(x)}</span><button class="x" data-del="${i}" aria-label="Delete message">×</button></div>`).join(''):''}</div>
+  <label>Mom’s phone number (optional)<input id="tel" data-set="tel" type="tel" maxlength="30" value="${esc(M.tel)}" autocomplete="off"></label><p class="s" style="margin-top:8px">Adds Call and Text buttons to the Today screen. It stays on this phone.</p>
   <div class="sec"><h2>${fl(V)}Your diary</h2><p class="s">Everything stays on this phone. Nobody else can see it, including ${f}. Deleting the app erases it, so save a backup now and then.</p>
   ${framed?'<p class="s">Backups work in the installed app, not in this preview.</p>':'<div class="btns"><button class="btn" data-a="backup">Save a backup</button><button class="btn" data-a="restore">Restore a backup</button></div>'}</div>${shareBox}${garden}`;
 }
@@ -253,51 +249,41 @@ document.addEventListener('submit',e=>{e.preventDefault();
 
 /* ---- message from Mom: every 2 to 4 days, sometimes sooner after a low check-in ---- */
 function momTime(rough){
-  const M=S.mom,now=Date.now();if(!M.msgs.length||document.querySelector('dialog[open]')||key(M.at)===key(now))return;
+  const M=S.mom,all=momMsgs(),now=Date.now();if(!all.length||document.querySelector('dialog[open]')||key(M.at)===key(now))return;
   if(now<M.next&&!(rough&&Math.random()<.6))return;
-  let left=M.msgs.filter(x=>!M.seen.includes(x));if(!left.length){M.seen=[];left=M.msgs.length>1?M.msgs.filter(x=>x!==M.cur):M.msgs}
+  let left=all.filter(x=>!M.seen.includes(x));if(!left.length){M.seen=[];left=all.length>1?all.filter(x=>x!==M.cur):all}
   M.cur=left[Math.floor(Math.random()*left.length)];M.seen.push(M.cur);M.at=now;M.next=now+(2+Math.random()*2)*DAY;save();
   $('note').innerHTML=`<div class="pad">${bow}<h2>Message from ${esc(M.from)}</h2><p>${esc(M.cur)}</p><button class="btn go" data-a="close">Thanks, ${esc(M.from)}</button></div>`;$('note').showModal();draw();
 }
-const pack=a=>'MOM1:'+btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(a)))),unpack=s=>JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s.match(/MOM1:([\w+/=\s]+)/)[1].replace(/\s/g,'')),c=>c.charCodeAt(0))));
-
 const ACT={
   close:b=>b.closest('dialog').close(),
   del(){if(!sure){sure=true;return redraw()}S.log=S.log.filter(x=>x.id!==D.id);save();$('sheet').close();draw();toast('Deleted')},
-  addmsg(){const v=str($('msg').value,500);if(!v)return toast('Write a message first.');if(!S.mom.msgs.includes(v))S.mom.msgs.push(v);save();draw();toast('Message saved')},
-  peek(){showMsgs=!showMsgs;draw()},
-  async copy(){const t=pack(S.mom.msgs);try{await navigator.clipboard.writeText(t);toast('Copied. Now paste it into a text.')}catch{$('code').value=t;$('code').select();toast('Copy the text in the box above.')}},
-  paste(){let a;try{a=list(unpack($('code').value),500,300)}catch{return toast('That doesn’t look right. Copy the whole text and try again.')}
-    const n=a.filter(x=>!S.mom.msgs.includes(x));S.mom.msgs.push(...n);save();draw();toast(n.length?`${n.length} new message${n.length===1?'':'s'} added`:'You already have those.')},
   async backup(){const d=new Date(),f=new File([JSON.stringify({app:'my-moods',data:S})],`my-moods-${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}.json`,{type:'application/json'});
     if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return}}
     const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)},
   async share(){const text='My Moods, a little mood diary for your phone. Open the link, then add it to your Home Screen and use it from there.';
     if(navigator.share){try{await navigator.share({title:'My Moods',text,url:URL_});return}catch(e){if(e.name==='AbortError')return}}
     try{await navigator.clipboard.writeText(URL_);toast('Link copied. Paste it into a text.')}catch{toast(URL_)}},
-  restore:()=>$('file').click(),
-  writer(){S.ready=true;save();$('day').close();tab='set';draw();$('msg').scrollIntoView({block:'center'})}
+  restore:()=>$('file').click()
 };
 $('file').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const r=JSON.parse(await f.text());if(r.app!=='my-moods')throw 0;const n=clean(r.data),ids=new Set(n.log.map(x=>x.id));n.log.push(...S.log.filter(x=>!ids.has(x.id)));n.mom.msgs=[...new Set([...n.mom.msgs,...S.mom.msgs])];n.ready=true;S=n;save();draw();toast('Backup restored')}catch{toast('That file is not a My Moods backup.')}});
 document.addEventListener('click',e=>{
   if(e.target.id==='day'&&S.ready)return e.target.close();
   const b=e.target.closest('button');if(!b)return;const d=b.dataset;
-  if(d.tab){tab=d.tab;showMsgs=false;draw();scrollTo(0,0)}
+  if(d.tab){tab=d.tab;draw();scrollTo(0,0)}
   else if(d.mood){if(b.closest('#sheet')){D.m=+d.mood;redraw()}else{timed=false;open(+d.mood)}}
   else if(d.edit){timed=false;$('day').close();open(0,S.log.find(x=>x.id===d.edit))}
   else if(d.chip){const a=D[d.chip],i=a.indexOf(d.v);i<0?a.push(d.v):a.splice(i,1);b.setAttribute('aria-pressed',i<0)}
   else if(d.own){const i=$('own-'+d.own);i.hidden=false;i.focus()}
   else if(d.m){month=new Date(month.getFullYear(),month.getMonth()+ +d.m,1);draw()}
   else if(d.day){const a=S.log.filter(x=>key(x.t)===d.day).sort((p,q)=>p.t-q.t);$('day').innerHTML=`<div class="pad"><div class="top"><h2>${new Date(a[0].t).toLocaleDateString([],{weekday:'long',month:'long',day:'numeric'})}</h2><button class="x" data-a="close" aria-label="Close">×</button></div>${a.map(entry).join('')}</div>`;$('day').showModal()}
-  else if(d.idea){$('msg').value=IDEAS[d.idea];$('msg').focus()}
-  else if(d.del){S.mom.msgs.splice(+d.del,1);save();draw()}
   else if(d.a)ACT[d.a](b);
 });
 $('sheet').addEventListener('close',()=>D=null);
 $('day').addEventListener('cancel',e=>{if(!S.ready)e.preventDefault()});
 document.querySelectorAll('nav button').forEach((b,i)=>b.insertAdjacentHTML('afterbegin',`<svg viewBox="-13 -13 26 26" aria-hidden="true">${[flower(P),hrt(0,1,1.35,'#e0609a'),flower(V)][i]}</svg>`));
 draw();
-if(!S.ready){$('day').innerHTML=`<form id="hello"><h2>${fl(P)}Welcome</h2><p style="margin-top:8px">Track how you feel, what your body’s doing, and what may have caused it. Patterns show up as you go. No login, and it all stays on this phone.</p><label>What’s your name?<input id="hn" maxlength="30" autocomplete="given-name"></label><div class="btns"><button class="btn go" style="flex:1">Start</button></div><div class="btns"><button type="button" class="btn" data-a="writer" style="flex:1">I’m here to write messages</button></div></form>`;$('day').showModal()}
+if(!S.ready){$('day').innerHTML=`<form id="hello"><h2>${fl(P)}Welcome</h2><p style="margin-top:8px">Track how you feel, what your body’s doing, and what may have caused it. Patterns show up as you go. No login, and it all stays on this phone.</p><label>What’s your name?<input id="hn" maxlength="30" autocomplete="given-name"></label><div class="btns"><button class="btn go" style="flex:1">Start</button></div></form>`;$('day').showModal()}
 else setTimeout(()=>momTime(false),900);
 let seenDay=key(Date.now());
 document.addEventListener('visibilitychange',()=>{if(document.hidden||document.querySelector('dialog[open]')||tab==='set')return;if(key(Date.now())!==seenDay){seenDay=key(Date.now());month=new Date()}draw();if(S.ready)momTime(false)});
