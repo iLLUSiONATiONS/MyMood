@@ -92,6 +92,17 @@ nav button{min-height:56px;border-radius:22px;font-size:15px;font-weight:500;col
 nav svg{display:block;width:26px;height:26px;margin:0 auto}
 nav [aria-current]{background:var(--fill);color:var(--ink)}
 #toast{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#43285f;color:#fff;padding:12px 20px;border-radius:24px;z-index:9;width:max-content;max-width:90vw;text-align:center}
+/* 3D look: soft candy buttons, lit from the top, that press in. Looks only, no sizes change. */
+.btn,.x{box-shadow:inset 0 2px 2px #ffffff80,inset 0 -3px 4px #43285f24,0 4px 9px #43285f38;background-image:linear-gradient(#ffffff59,#ffffff00 55%)}
+.btn.go{box-shadow:inset 0 2px 2px #ffffff66,inset 0 -3px 5px #2a154059,0 5px 12px #7a4bb866;background-image:linear-gradient(#ffffff40,#ffffff00 55%)}
+.chips button:not(.plus),nav [aria-current]{box-shadow:inset 0 2px 2px #ffffff73,inset 0 -2px 3px #43285f1f,0 2px 6px #43285f2e;background-image:linear-gradient(#ffffff4d,#ffffff00 60%)}
+.moods button{box-shadow:inset 0 2px 2px #fff9,inset 0 -4px 6px #43285f1a,0 5px 11px #43285f33;background-image:linear-gradient(#ffffff66,#ffffff00 50%,#c77dd81f)}.moods svg{filter:drop-shadow(0 3px 2px #43285f4d)}
+.moods [aria-pressed=true],.chips [aria-pressed=true]{box-shadow:inset 0 3px 6px #2a154059}
+.ent,.mom,.find,#note{box-shadow:inset 0 2px 2px #ffffff80,0 5px 13px #43285f2b}.mom .bow,#note .bow{filter:drop-shadow(0 3px 3px #43285f59)}
+.cal button:not(:disabled){box-shadow:inset 0 1px 1px #ffffff80,0 2px 4px #43285f2e}.bar i{box-shadow:inset 0 2px 4px #43285f40}.bar i::before{box-shadow:inset 0 3px 3px #ffffff66}
+nav{box-shadow:0 -4px 14px #43285f24}
+:is(.btn,.x,.moods button,.chips button,button.ent):active{transform:translateY(2px);box-shadow:inset 0 3px 7px #2a154059}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) :is(.btn:not(.go),.x,.moods button,.chips button:not(.plus),.ent,.mom,.find,#note,nav [aria-current]){box-shadow:inset 0 1px 1px #ffffff40,inset 0 -3px 5px #0003,0 5px 12px #0006;background-image:linear-gradient(#ffffff1f,#ffffff00 55%)}}
 </style>
 </head>
 <body>
