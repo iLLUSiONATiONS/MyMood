@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>My Moods</title>
-<meta name="claude:search" content="A simple mood and symptom diary for a phone, with no login. Tap one of five weather-style moods, add symptoms and what may have caused it, then see a color-coded month calendar and patterns by time of day, day of week, cause and symptom. An occasional note from Mom pops up. Soft pink, purple and yellow. Also a mood tracker, feelings journal and symptom log.">
+<meta name="claude:search" content="A simple mood and symptom diary for a phone, with no login. Tap one of five weather-style moods, add symptoms and what may have caused it, then see a color-coded month calendar and patterns by time of day, day of week, cause, symptom and food. An occasional note from Mom pops up. Soft pink, purple and yellow. Also a mood tracker, feelings journal and symptom log.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f6d3ea">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -139,6 +139,9 @@ const MOM_MESSAGES=[
 // People to call or text. Numbers are base64 so spam bots that scan for phone numbers miss them.
 const PEOPLE=[['Mom','KzE4NjA4MTc4ODQ2'],['Eric','KzE0MDc3Nzc1MTgw']];
 const momMsgs=()=>MOM_MESSAGES;
+const FOOD=['Coffee','Tea','Soda','Energy drink','Chocolate','Sweets','Dairy','Bread or pasta','Fast food','Spicy food','Meat','Eggs','Fruit','Veggies'];
+const BASE={sym:SYM,why:WHY,food:FOOD},HRS=6; // a food counts toward moods logged up to HRS hours after it
+const berry='<svg class="ic" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 58C18 50 8 36 12 25c4-9 14-8 20-5 6-3 16-4 20 5 4 11-6 25-20 33z" fill="#ff6f9f"/><path d="M32 22c-7 3-13 1-16-4 6-2 10-2 13 0l-1-9h8l-1 9c3-2 7-2 13 0-3 5-9 7-16 4z" fill="#8d62bd"/><path d="M22 31v3M32 30v3M42 31v3M27 41v3M37 41v3M32 50v2" stroke="#ffe07a" stroke-width="3" stroke-linecap="round"/></svg>';
 const cloud=(x,y,s,f)=>`<path transform="translate(${x} ${y}) scale(${s})" fill="${f}" d="M12 34a11 11 0 0 1 1-22 15 15 0 0 1 28 3 10 10 0 0 1 1 19z"/>`;
 const sun=(x,y,r)=>`<g transform="translate(${x} ${y})" stroke="#f5b921" stroke-width="4" stroke-linecap="round">${[0,45,90,135,180,225,270,315].map(a=>`<path transform="rotate(${a})" d="M0 ${-r-6}v-5"/>`).join('')}<circle r="${r}" fill="#ffd45e" stroke="none"/></g>`;
 const face=(x,y,m)=>`<g transform="translate(${x} ${y})" fill="none" stroke="#43285f" stroke-width="2.6" stroke-linecap="round"><path d="M-6-3v1M6-3v1"/><path d="${m}"/></g>`;
@@ -167,18 +170,21 @@ const str=(x,n)=>typeof x==='string'?x.trim().slice(0,n):'';
 const list=(x,n,c)=>Array.isArray(x)?[...new Set(x.map(v=>str(v,n)).filter(Boolean))].slice(0,c):[];
 function clean(d){
   d=d&&typeof d==='object'?d:{};const m=d.mom||{};
-  return{name:str(d.name,30),ready:!!d.ready,sym:list(d.sym,40,60),why:list(d.why,40,60),
+  return{name:str(d.name,30),ready:!!d.ready,sym:list(d.sym,40,60),why:list(d.why,40,60),food:list(d.food,40,100),
+  ate:(Array.isArray(d.ate)?d.ate:[]).filter(e=>e&&Number.isFinite(e.t)).map(e=>({id:str(e.id,40)||String(Math.random()),t:e.t,food:list(e.food,40,40),note:str(e.note,4000)})),
   log:(Array.isArray(d.log)?d.log:[]).filter(e=>e&&MOODS[e.m]&&Number.isFinite(e.t)).map(e=>({id:str(e.id,40)||String(Math.random()),t:e.t,m:+e.m,sym:list(e.sym,40,40),why:list(e.why,40,40),note:str(e.note,4000)})),
   mom:{from:str(m.from,30)||'Mom',tel:str(m.tel,30),msgs:list(m.msgs,500,300),seen:list(m.seen,500,300),next:+m.next||0,at:+m.at||0,cur:str(m.cur,500)}};
 }
 let S;try{S=clean(JSON.parse(localStorage.getItem(KEY)))}catch{S=clean()}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));return true}catch{toast('This phone could not save that.');return false}}
-let tt;function toast(s){const t=$('toast');t.textContent=s;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,3200)}
+let tt;const TOAST=$('toast');function toast(s){const t=TOAST;(document.querySelector('dialog[open]')||document.body).append(t);t.textContent=s;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,3200)}
 const key=t=>{const d=new Date(t);return d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate()};
 const time=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
 const local=t=>{const d=new Date(t);return new Date(t-d.getTimezoneOffset()*6e4).toISOString().slice(0,16)};
 const btns=(cur)=>`<div class="moods">${[5,4,3,2,1].map(m=>`<button type="button" data-mood="${m}"${cur===undefined?'':` aria-pressed="${cur===m}"`}>${icon(m)}${MOODS[m][0]}</button>`).join('')}</div>`;
 const entry=e=>`<button class="ent" data-edit="${esc(e.id)}">${icon(e.m)}<span><b>${MOODS[e.m][0]}</b> at ${time(e.t)}${e.sym.length?`<small>${esc(e.sym.join(', '))}</small>`:''}${e.why.length?`<small>Because of: ${esc(e.why.join(', '))}</small>`:''}${e.note?`<small>${esc(e.note)}</small>`:''}</span></button>`;
+
+const meal=e=>`<button class="ent" data-ate="${esc(e.id)}">${berry}<span><b>${esc(e.food.join(', ')||'Food')}</b> at ${time(e.t)}${e.note?`<small>${esc(e.note)}</small>`:''}</span></button>`;
 
 /* ---- screens ---- */
 let tab='home',month=new Date();
@@ -191,11 +197,13 @@ function draw(){
   ({home:drawHome,pat:drawPat,set:drawSet})[tab]();
 }
 function drawHome(){
+  const ate=S.ate.filter(e=>key(e.t)===key(Date.now())).sort((a,b)=>b.t-a.t);
   const t=S.log.filter(e=>key(e.t)===key(Date.now())).sort((a,b)=>b.t-a.t);
   const ios=/iPhone|iPad/.test(navigator.userAgent);
   $('home').innerHTML=btns()
   +(S.mom.cur&&key(S.mom.at)===key(Date.now())?`<div class="mom">${bow}<h3>Message from ${esc(S.mom.from)}</h3><p>${esc(S.mom.cur)}</p></div>`:'')
   +`<div class="sec"><h2>${fl(P)}Today</h2>${t.length?t.map(entry).join(''):'<p class="s" style="margin-top:6px">Nothing yet. Tap a mood above whenever you like, as many times a day as you want.</p>'}</div>`
+  +`<div class="sec"><h2>${fl(Y)}What I ate</h2>${ate.length?ate.map(meal).join(''):'<p class="s" style="margin-top:6px">Add foods and drinks to see if any of them go along with your moods.</p>'}<div class="btns"><button class="btn" data-a="eat">Add food or drink</button></div></div>`
   +(!framed&&!app&&ios?'<div class="find sec"><h3>Put this on your Home Screen first</h3><p>In Safari, tap Share, then Add to Home Screen. Use it from there so everything stays saved in one place.</p></div>':'')
   +`<div class="sec"><h2>${hl}Need to talk?</h2>${PEOPLE.map(([n,c])=>`<div class="btns two"><a class="btn" href="tel:${atob(c)}">Call ${n}</a><a class="btn" href="sms:${atob(c)}">Text ${n}</a></div>`).join('')}<p class="s" style="margin-top:12px;text-align:center">In a crisis, call or text <a href="tel:988" style="color:inherit">988</a>, any time.</p></div>${shareBox}${garden()}`;
 }
@@ -205,6 +213,7 @@ const PART=[['Morning',5,12],['Afternoon',12,17],['Evening',17,22],['Night',22,2
 const inPart=(e,p)=>{let h=new Date(e.t).getHours();if(h<5)h+=24;return h>=p[1]&&h<p[2]};
 function bars(rows){return rows.map(([n,a])=>a.length?`<div class="bar"><span>${esc(n)}</span><i style="--w:${avg(a)*20}%;--c:${col(avg(a))}"></i><small>${MOODS[Math.round(avg(a))][0]} (${a.length})</small></div>`:`<div class="bar"><span>${esc(n)}</span><i style="--w:0%"></i><small>None yet</small></div>`).join('')}
 function group(f){const g={};S.log.forEach(e=>e[f].forEach(x=>(g[x]??=[]).push(e)));return Object.entries(g).sort((a,b)=>low(b[1])-low(a[1])||b[1].length-a[1].length)}
+function foods(){const g={};S.log.forEach(e=>new Set(S.ate.filter(a=>a.t<=e.t&&e.t-a.t<=HRS*36e5).flatMap(a=>a.food)).forEach(x=>(g[x]??=[]).push(e)));return Object.entries(g).sort((a,b)=>low(b[1])-low(a[1])||b[1].length-a[1].length)}
 function lows(rows,none){rows=rows.filter(r=>low(r[1]));return rows.length?rows.slice(0,8).map(([n,a])=>`<div class="bar"><span>${esc(n)}</span><i style="--w:${low(a)/a.length*100}%;--c:#a585e0"></i><small>${low(a)} of ${a.length}</small></div>`).join(''):`<p class="s">${none}</p>`}
 function findings(){
   if(S.log.length<7)return`<p>${S.log.length?`${7-S.log.length} more check-in${S.log.length===6?'':'s'}`:'Check in 7 times'} and patterns will start showing here.</p>`;
@@ -214,14 +223,15 @@ function findings(){
   if(r=pick(why))out.push(`When <b>${esc(r[0])}</b> was a cause, ${say(r)} check-ins were Low or Rough.`);
   if(r=pick(parts))out.push(`Low moods come up most at this time: <b>${r[0]}</b> (${say(r)}).`);
   if(r=pick(group('sym')))out.push(`<b>${esc(r[0])}</b> often shows up with low moods (${say(r)}).`);
+  if(r=pick(foods()))out.push(`After <b>${esc(r[0])}</b>, ${say(r)} check-ins were Low or Rough.`);
   if(r=pick(why,true))out.push(`Moods are better than usual when <b>${esc(r[0])}</b> is involved.`);
   return out.length?`<ul>${out.map(x=>`<li>${x}</li>`).join('')}</ul>`:'<p>Nothing stands out yet. Keep checking in and it gets clearer.</p>';
 }
 function drawPat(){
   const y=month.getFullYear(),m=month.getMonth(),n=new Date(y,m+1,0).getDate(),by={},now=new Date();
-  S.log.forEach(e=>(by[key(e.t)]??=[]).push(e));
+  S.log.forEach(e=>(by[key(e.t)]??=[]).push(e));const fed=new Set(S.ate.map(e=>key(e.t)));
   let c=['S','M','T','W','T','F','S'].map(d=>`<i>${d}</i>`).join('')+'<i></i>'.repeat(new Date(y,m,1).getDay());
-  for(let d=1;d<=n;d++){const k=y+'-'+m+'-'+d,a=by[k],v=a&&Math.round(avg(a));c+=`<button data-day="${k}" ${a?`style="background:${col(v)};color:${v<2?'#fff':'#43285f'}" aria-label="${d}, ${MOODS[v][0]}"`:'disabled'}${k===key(now)?' class="now"':''}>${d}</button>`}
+  for(let d=1;d<=n;d++){const k=y+'-'+m+'-'+d,a=by[k],v=a&&Math.round(avg(a));c+=`<button data-day="${k}" ${a?`style="background:${col(v)};color:${v<2?'#fff':'#43285f'}" aria-label="${d}, ${MOODS[v][0]}"`:fed.has(k)?`aria-label="${d}, food only"`:'disabled'}${k===key(now)?' class="now"':''}>${d}</button>`}
   const wd=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
   $('pat').innerHTML=`<div class="find"><h2>${fl(P)}What stands out</h2>${findings()}</div>
   <div class="sec"><div class="top" style="margin:0"><button class="x" data-m="-1" aria-label="Month before">‹</button><h2>${month.toLocaleDateString([],{month:'long',year:'numeric'})}</h2><button class="x" data-m="1" aria-label="Next month"${y===now.getFullYear()&&m===now.getMonth()?' style="visibility:hidden"':''}>›</button></div><div class="cal">${c}</div><p class="s" style="margin-top:8px">Yellow is a great day, deep purple is a rough one. Tap a day to see it.</p></div>
@@ -229,6 +239,7 @@ function drawPat(){
   <div class="sec"><h2>${fl(V)}Day of the week</h2>${bars(wd.map((d,i)=>[d,S.log.filter(e=>new Date(e.t).getDay()===i)]))}</div>
   <div class="sec"><h2>${hl}Causes of low moods</h2><p class="s">How often each one came with Low or Rough</p>${lows(group('why'),'Add what caused a mood and it shows up here.')}</div>
   <div class="sec"><h2>${fl(P)}Symptoms with low moods</h2>${lows(group('sym'),'Add symptoms to a check-in and they show up here.')}</div>
+  <div class="sec"><h2>${fl(Y)}Foods before low moods</h2><p class="s">Low or Rough check-ins within ${HRS} hours of having it</p>${lows(foods(),'Add what you eat and drink on the Today screen. Anything that comes before a low mood shows up here.')}</div>
   <p class="s sec">These are things that happened together. They can’t prove a cause, but they’re useful to show a doctor or counselor.</p>${garden()}`;
 }
 function drawSet(){
@@ -241,8 +252,9 @@ function drawSet(){
 /* ---- check-in ---- */
 let D=null,sure=false;
 function open(m,e){D=e?{...e,sym:[...e.sym],why:[...e.why]}:{m,sym:[],why:[],note:'',t:0};sure=false;sheet();$('sheet').showModal();$('sheet').scrollTop=0}
-function chips(f,base){const all=[...new Set([...base,...S[f],...D[f]])];return`<div class="chips">${all.map(x=>`<button type="button" data-chip="${f}" data-v="${esc(x)}" aria-pressed="${D[f].includes(x)}">${esc(x)}</button>`).join('')}<button type="button" class="plus" data-own="${f}">Add my own</button></div><input id="own-${f}" maxlength="40" placeholder="Type it, then tap Done" enterkeyhint="done" autocomplete="off" hidden>`}
+function chips(f,base){const all=[...new Set([...base,...S[f],...D[f]])];return`<div class="chips">${all.map(x=>`<button type="button" data-chip="${f}" data-v="${esc(x)}" aria-pressed="${D[f].includes(x)}">${esc(x)}</button>`).join('')}<button type="button" class="plus" data-own="${f}">Add my own</button></div><input id="own-${f}" maxlength="40" placeholder="${f==='food'?'Like pizza, sweet tea':'Type it, then tap Done'}" enterkeyhint="done" autocomplete="off" hidden>`}
 function sheet(){
+  if(D.ate)return foodSheet();
   $('sheet').innerHTML=`<form id="ci"><div class="top"><h2>${fl(P)}How I’m feeling</h2><button type="button" class="x" data-a="close" aria-label="Close">×</button></div>${btns(D.m)}
   <h3 style="margin-top:22px">Any symptoms?</h3>${chips('sym',SYM)}
   <h3 style="margin-top:22px">What may have caused it?</h3>${chips('why',WHY)}
@@ -250,9 +262,19 @@ function sheet(){
   <label>When<input id="wh" type="datetime-local" value="${local(D.t||Date.now())}" max="${local(Date.now())}"></label>
   <div class="btns"><button class="btn go" style="flex:1">Save</button>${D.id?`<button type="button" class="btn" data-a="del">${sure?'Tap again to delete':'Delete'}</button>`:''}</div></form>`;
 }
-function own(f){const i=$('own-'+f),v=i.value.trim();if(!v)return;
-  const known=[...(f==='sym'?SYM:WHY),...S[f]].find(x=>x.toLowerCase()===v.toLowerCase())||v;
-  if(!D[f].includes(known))D[f].push(known);if(!(f==='sym'?SYM:WHY).includes(known)&&!S[f].includes(known))S[f].push(known);save()}
+function openFood(e){D=e?{...e,food:[...e.food],ate:true}:{ate:true,food:[],note:'',t:0};sure=false;timed=false;sheet();$('sheet').showModal();$('sheet').scrollTop=0}
+function foodSheet(){
+  const n={};S.ate.forEach(e=>e.food.forEach(x=>n[x]=(n[x]||0)+1));
+  $('sheet').innerHTML=`<form id="ci"><div class="top"><h2>${fl(Y)}What I ate</h2><button type="button" class="x" data-a="close" aria-label="Close">×</button></div>
+  ${chips('food',[...FOOD,...S.food].sort((a,b)=>(n[b]||0)-(n[a]||0)))}
+  <label>Notes<textarea id="nt" maxlength="4000" placeholder="Only if you feel like it">${esc(D.note)}</textarea></label>
+  <label>When<input id="wh" type="datetime-local" value="${local(D.t||Date.now())}" max="${local(Date.now())}"></label>
+  <div class="btns"><button class="btn go" style="flex:1">Save</button>${D.id?`<button type="button" class="btn" data-a="del">${sure?'Tap again to delete':'Delete'}</button>`:''}</div></form>`;
+}
+function own(f){const i=$('own-'+f);if(!i)return;const all=i.value.split(f==='food'?',':'\n').map(x=>x.trim()).filter(Boolean);all.forEach(v=>ownOne(f,v))}
+function ownOne(f,v){
+  const known=[...BASE[f],...S[f]].find(x=>x.toLowerCase()===v.toLowerCase())||v;
+  if(!D[f].includes(known))D[f].push(known);if(!BASE[f].includes(known)&&!S[f].includes(known))S[f].push(known);save()}
 let timed=false,busy=false;
 function redraw(){const y=$('sheet').scrollTop,w=$('wh').value;busy=true;sheet();busy=false;if(timed)$('wh').value=w;$('sheet').scrollTop=y}
 document.addEventListener('input',e=>{const i=e.target;if(i.id==='nt')D.note=i.value;if(i.id==='wh')timed=true;
@@ -261,7 +283,10 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id.startsWi
 document.addEventListener('focusout',e=>{if(!busy&&e.target.id?.startsWith('own-')&&e.target.value.trim()&&D){own(e.target.id.slice(4));const f=e.target.id.slice(4);e.target.value='';if(!e.relatedTarget)redraw();else e.target.hidden=true}});
 document.addEventListener('submit',e=>{e.preventDefault();
   if(e.target.id==='hello'){S.name=$('hn').value.trim().slice(0,30);S.ready=true;save();$('day').close();draw();setTimeout(momTime,700);return}
-  for(const f of['sym','why'])own(f);
+  for(const f of['sym','why','food'])own(f);
+  if(D.ate){if(!D.food.length&&!D.note.trim())return toast('Pick or type a food first.');
+    const w=new Date($('wh').value).getTime(),n={id:D.id||Date.now().toString(36)+Math.random().toString(36).slice(2,6),t:timed&&w?Math.min(w,Date.now()):D.t||Date.now(),food:D.food,note:D.note.trim()};
+    S.ate=S.ate.filter(x=>x.id!==n.id).concat(n);if(!save())return;D=null;$('sheet').close();draw();return toast('Saved')}
   const w=new Date($('wh').value).getTime(),n={id:D.id||Date.now().toString(36)+Math.random().toString(36).slice(2,6),t:timed&&w?Math.min(w,Date.now()):D.t||Date.now(),m:D.m,sym:D.sym,why:D.why,note:D.note.trim()};
   const isNew=!D.id;S.log=S.log.filter(x=>x.id!==n.id).concat(n);if(!save())return;
   D=null;$('sheet').close();draw();toast('Saved');if(isNew&&n.m>2)hearts();if(isNew&&Math.random()<(n.m<3?.67:.33))setTimeout(momTime,900)});
@@ -275,7 +300,8 @@ function momTime(){
 }
 const ACT={
   close:b=>b.closest('dialog').close(),
-  del(){if(!sure){sure=true;return redraw()}S.log=S.log.filter(x=>x.id!==D.id);save();$('sheet').close();draw();toast('Deleted')},
+  eat:()=>openFood(),
+  del(){if(!sure){sure=true;return redraw()}const L=D.ate?'ate':'log';S[L]=S[L].filter(x=>x.id!==D.id);save();$('sheet').close();draw();toast('Deleted')},
   async backup(){const d=new Date(),f=new File([JSON.stringify({app:'my-moods',data:S})],`my-moods-${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}.json`,{type:'application/json'});
     if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return}}
     const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)},
@@ -284,17 +310,18 @@ const ACT={
     try{await navigator.clipboard.writeText(URL_);toast('Link copied. Paste it into a text.')}catch{toast(URL_)}},
   restore:()=>$('file').click()
 };
-$('file').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const r=JSON.parse(await f.text());if(r.app!=='my-moods')throw 0;const n=clean(r.data),ids=new Set(n.log.map(x=>x.id));n.log.push(...S.log.filter(x=>!ids.has(x.id)));n.mom.msgs=[...new Set([...n.mom.msgs,...S.mom.msgs])];n.ready=true;S=n;save();draw();toast('Backup restored')}catch{toast('That file is not a My Moods backup.')}});
+$('file').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const r=JSON.parse(await f.text());if(r.app!=='my-moods')throw 0;const n=clean(r.data),ids=new Set(n.log.map(x=>x.id));n.log.push(...S.log.filter(x=>!ids.has(x.id)));const fids=new Set(n.ate.map(x=>x.id));n.ate.push(...S.ate.filter(x=>!fids.has(x.id)));n.mom.msgs=[...new Set([...n.mom.msgs,...S.mom.msgs])];n.ready=true;S=n;save();draw();toast('Backup restored')}catch{toast('That file is not a My Moods backup.')}});
 document.addEventListener('click',e=>{
   if(e.target.id==='day'&&S.ready)return e.target.close();
   const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.tab){tab=d.tab;draw();scrollTo(0,0)}
   else if(d.mood){if(b.closest('#sheet')){D.m=+d.mood;redraw()}else{timed=false;open(+d.mood)}}
   else if(d.edit){timed=false;$('day').close();open(0,S.log.find(x=>x.id===d.edit))}
+  else if(d.ate){$('day').close();openFood(S.ate.find(x=>x.id===d.ate))}
   else if(d.chip){const a=D[d.chip],i=a.indexOf(d.v);i<0?a.push(d.v):a.splice(i,1);b.setAttribute('aria-pressed',i<0)}
   else if(d.own){const i=$('own-'+d.own);i.hidden=false;i.focus()}
   else if(d.m){month=new Date(month.getFullYear(),month.getMonth()+ +d.m,1);draw()}
-  else if(d.day){const a=S.log.filter(x=>key(x.t)===d.day).sort((p,q)=>p.t-q.t);$('day').innerHTML=`<div class="pad"><div class="top"><h2>${new Date(a[0].t).toLocaleDateString([],{weekday:'long',month:'long',day:'numeric'})}</h2><button class="x" data-a="close" aria-label="Close">×</button></div>${a.map(entry).join('')}</div>`;$('day').showModal()}
+  else if(d.day){const a=[...S.log,...S.ate].filter(x=>key(x.t)===d.day).sort((p,q)=>p.t-q.t);$('day').innerHTML=`<div class="pad"><div class="top"><h2>${new Date(a[0].t).toLocaleDateString([],{weekday:'long',month:'long',day:'numeric'})}</h2><button class="x" data-a="close" aria-label="Close">×</button></div>${a.map(x=>x.m?entry(x):meal(x)).join('')}</div>`;$('day').showModal()}
   else if(d.a)ACT[d.a](b);
 });
 $('sheet').addEventListener('close',()=>D=null);
